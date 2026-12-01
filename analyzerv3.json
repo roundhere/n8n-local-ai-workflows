@@ -1,0 +1,130 @@
+{
+  "meta": {
+    "instanceId": "btc-vision-fixed"
+  },
+  "nodes": [
+    {
+      "id": "manual",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [600, 300],
+      "parameters": {}
+    },
+    {
+      "id": "set",
+      "name": "Set Variables",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [820, 300],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "ollama_host",
+              "type": "string",
+              "value": "http://172.21.64.1:11434"
+            },
+            {
+              "name": "model",
+              "type": "string",
+              "value": "llama3.2-vision:11b"
+            },
+            {
+              "name": "file_path",
+              "type": "string",
+              "value": "/files/chart.png"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "readfile",
+      "name": "Read Image",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [1040, 300],
+      "parameters": {
+        "operation": "read",
+        "fileName": "={{$json.file_path}}"
+      }
+    },
+    {
+      "id": "http",
+      "name": "Ollama Vision",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1260, 300],
+      "parameters": {
+        "url": "={{$json.ollama_host}}/api/generate",
+        "method": "POST",
+        "sendBody": true,
+        "contentType": "json",
+        "jsonBody": "={\"model\":\"{{$json.model}}\",\"prompt\":\"Analyze this BTC liquidation chart. Return ONLY JSON.\",\"images\":[\"{{$binary.data.data}}\"],\"stream\":false}",
+        "options": {
+          "response": {
+            "responseFormat": "json"
+          },
+          "fullResponse": true
+        }
+      }
+    },
+    {
+      "id": "parse",
+      "name": "Parse Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1480, 300],
+      "parameters": {
+        "jsCode": "const res = $input.item.json;\n\nconst text = res.body?.response || res.response;\n\nlet parsed;\ntry {\n  parsed = JSON.parse(text.match(/\\{[\\s\\S]*\\}/)[0]);\n} catch (e) {\n  parsed = { error: 'JSON parse failed', raw: text };\n}\n\nreturn [{\n  json: {\n    success: true,\n    analysis: parsed\n  }\n}];"
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Variables",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Variables": {
+      "main": [
+        [
+          {
+            "node": "Read Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Image": {
+      "main": [
+        [
+          {
+            "node": "Ollama Vision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Vision": {
+      "main": [
+        [
+          {
+            "node": "Parse Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

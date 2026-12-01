@@ -1,0 +1,6 @@
+{
+  "model": "llama3.2-vision:11b",
+  "prompt": "Analyze this BTC chart",
+  "images": ["BASE64_HIER"],
+  "stream": false
+}

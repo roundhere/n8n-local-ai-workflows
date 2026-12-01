@@ -1,0 +1,262 @@
+{
+  "meta": {
+    "instanceId": "btc-liquidation-analyzer-v2"
+  },
+  "nodes": [
+    {
+      "id": "node-sticky-intro",
+      "name": "Sticky Note Intro",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [200, 100],
+      "parameters": {
+        "color": 7,
+        "width": 400,
+        "height": 320,
+        "content": "## BTC Liquidation Analyzer v2\n### Workflow Beschreibung:\n1. Chart als PNG speichern unter:\n   `E:\\AICoding\\chart.png`\n2. Workflow manuell starten\n3. Ollama Vision analysiert Chart\n4. Liquidation Cluster werden erkannt\n5. Ergebnis als strukturiertes JSON\n\n### Voraussetzungen:\n* Ollama läuft auf Windows\n* llama3.2-vision:11b installiert\n* n8n läuft in Docker (WSL)\n* Chart gespeichert unter E:\\AICoding\\chart.png"
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "node-manual-trigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "position": [680, 300],
+      "parameters": {},
+      "typeVersion": 1
+    },
+    {
+      "id": "node-sticky-step1",
+      "name": "Sticky Note Step 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [620, 120],
+      "parameters": {
+        "color": 4,
+        "width": 300,
+        "height": 160,
+        "content": "## Schritt 1 – Start\nCoinglass BTC/USDT Screenshot speichern als:\n\n`E:\\AICoding\\chart.png`\n\nDann auf 'Test Workflow' klicken."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "node-set-variables",
+      "name": "Set Variables",
+      "type": "n8n-nodes-base.set",
+      "position": [880, 300],
+      "parameters": {
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "var-ollama-host",
+              "name": "OLLAMA_HOST",
+              "type": "string",
+              "value": "http://172.21.64.1:11434"
+            },
+            {
+              "id": "var-model",
+              "name": "OLLAMA_MODEL",
+              "type": "string",
+              "value": "llama3.2-vision:11b"
+            },
+            {
+              "id": "var-coin",
+              "name": "COIN",
+              "type": "string",
+              "value": "BTC/USDT"
+            },
+            {
+              "id": "var-filepath",
+              "name": "FILE_PATH",
+              "type": "string",
+              "value": "/files/chart.png"
+            }
+          ]
+        }
+      },
+      "typeVersion": 3.3
+    },
+    {
+      "id": "node-sticky-step2",
+      "name": "Sticky Note Step 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [820, 120],
+      "parameters": {
+        "color": 4,
+        "width": 320,
+        "height": 160,
+        "content": "## Schritt 2 – Variablen\nOllama Host IP und Model setzen.\n\n⚠️ OLLAMA_HOST anpassen!\nPrüfen mit:\n`ip route show | grep default`\n\n📁 FILE_PATH: /files/chart.png\n→ entspricht E:\\AICoding\\chart.png"
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "node-read-file",
+      "name": "Read Chart Image",
+      "type": "n8n-nodes-base.readWriteFile",
+      "position": [1100, 300],
+      "parameters": {
+        "operation": "read",
+        "fileName": "={{ $('Set Variables').item.json.FILE_PATH }}",
+        "options": {}
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "node-sticky-step3",
+      "name": "Sticky Note Step 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [1040, 120],
+      "parameters": {
+        "color": 4,
+        "width": 300,
+        "height": 160,
+        "content": "## Schritt 3 – Bild lesen\nChart wird von E:\\AICoding\\chart.png gelesen.\n\n✅ Unterstützte Formate:\n- PNG\n- JPG/JPEG\n\n⚠️ Datei muss existieren!"
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "node-ollama-vision",
+      "name": "Ollama Vision Analysis",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [1340, 300],
+      "parameters": {
+        "url": "={{ $('Set Variables').item.json.OLLAMA_HOST }}/api/generate",
+        "method": "POST",
+        "options": {},
+        "sendBody": true,
+        "contentType": "json",
+        "jsonBody": "={\n  \"model\": \"{{ $('Set Variables').item.json.OLLAMA_MODEL }}\",\n  \"prompt\": \"You are a professional crypto trader analyzing a BTC/USDT liquidation heatmap chart from Coinglass.\\n\\nAnalyze this liquidation chart carefully and identify:\\n1. Major LONG liquidation clusters (price levels where many long positions would be liquidated)\\n2. Major SHORT liquidation clusters (price levels where many short positions would be liquidated)\\n3. The strongest/most significant liquidation cluster\\n4. Key price levels to watch\\n\\nReturn ONLY a valid JSON object in this exact format, no other text:\\n{\\n  \\\"analysis_summary\\\": \\\"brief description of what you see\\\",\\n  \\\"long_liquidations\\\": [\\n    {\\\"price\\\": 00000, \\\"strength\\\": \\\"high/medium/low\\\", \\\"description\\\": \\\"...\\\"}\\n  ],\\n  \\\"short_liquidations\\\": [\\n    {\\\"price\\\": 00000, \\\"strength\\\": \\\"high/medium/low\\\", \\\"description\\\": \\\"...\\\"}\\n  ],\\n  \\\"strongest_cluster\\\": {\\n    \\\"price\\\": 00000,\\n    \\\"type\\\": \\\"long/short\\\",\\n    \\\"reason\\\": \\\"...\\\"\\n  },\\n  \\\"key_levels\\\": [00000, 00000, 00000],\\n  \\\"market_bias\\\": \\\"bullish/bearish/neutral\\\",\\n  \\\"recommendation\\\": \\\"brief trading insight\\\"\\n}\",\n  \"images\": [\"{{ $binary.data.toString('base64') }}\"],\n  \"stream\": false\n}"
+      },
+      "typeVersion": 4.2
+    },
+    {
+      "id": "node-sticky-step4",
+      "name": "Sticky Note Step 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [1280, 120],
+      "parameters": {
+        "color": 4,
+        "width": 300,
+        "height": 160,
+        "content": "## Schritt 4 – Vision Analyse\nOllama llama3.2-vision analysiert Chart.\n\n⏱️ Dauert ~30-60 Sekunden\n🎯 Gibt strukturiertes JSON zurück\n\n⚠️ Ollama muss laufen auf Windows!"
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "node-parse-json",
+      "name": "Parse JSON Response",
+      "type": "n8n-nodes-base.code",
+      "position": [1580, 300],
+      "parameters": {
+        "jsCode": "// Ollama Antwort parsen\nconst response = $input.item.json.response;\n\ntry {\n  // JSON aus der Antwort extrahieren\n  const jsonMatch = response.match(/\\{[\\s\\S]*\\}/);\n  \n  if (!jsonMatch) {\n    return [{\n      json: {\n        success: false,\n        error: 'Kein JSON in der Antwort gefunden',\n        raw_response: response\n      }\n    }];\n  }\n  \n  const parsed = JSON.parse(jsonMatch[0]);\n  \n  return [{\n    json: {\n      success: true,\n      coin: 'BTC/USDT',\n      timestamp: new Date().toISOString(),\n      analysis: parsed\n    }\n  }];\n  \n} catch (error) {\n  return [{\n    json: {\n      success: false,\n      error: 'JSON Parse Fehler: ' + error.message,\n      raw_response: response\n    }\n  }];\n}"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "node-sticky-step5",
+      "name": "Sticky Note Step 5",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [1520, 120],
+      "parameters": {
+        "color": 4,
+        "width": 300,
+        "height": 160,
+        "content": "## Schritt 5 – JSON Parsen\nOllama Antwort wird strukturiert.\n\n✅ Fehlerbehandlung eingebaut\n✅ Timestamp hinzugefügt\n✅ Validierung des JSON"
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "node-format-output",
+      "name": "Format Report",
+      "type": "n8n-nodes-base.code",
+      "position": [1820, 300],
+      "parameters": {
+        "jsCode": "const data = $input.item.json;\n\nif (!data.success) {\n  return [{ json: {\n    success: false,\n    error: data.error,\n    raw_response: data.raw_response\n  }}];\n}\n\nconst analysis = data.analysis;\n\n// Lesbaren Report erstellen\nlet report = `🔍 BTC/USDT LIQUIDATION ANALYSE\\n`;\nreport += `⏰ ${new Date(data.timestamp).toLocaleString('de-DE')}\\n`;\nreport += `${'─'.repeat(50)}\\n\\n`;\n\nreport += `📊 ZUSAMMENFASSUNG:\\n${analysis.analysis_summary}\\n\\n`;\n\nreport += `🟢 LONG LIQUIDATIONEN:\\n`;\nif (analysis.long_liquidations?.length > 0) {\n  analysis.long_liquidations.forEach(l => {\n    const strength = l.strength === 'high' ? '🔴' : l.strength === 'medium' ? '🟡' : '🟢';\n    report += `  ${strength} $${Number(l.price).toLocaleString()} (${l.strength})\\n`;\n    report += `     └─ ${l.description}\\n`;\n  });\n} else {\n  report += `  Keine erkannt\\n`;\n}\n\nreport += `\\n🔴 SHORT LIQUIDATIONEN:\\n`;\nif (analysis.short_liquidations?.length > 0) {\n  analysis.short_liquidations.forEach(s => {\n    const strength = s.strength === 'high' ? '🔴' : s.strength === 'medium' ? '🟡' : '🟢';\n    report += `  ${strength} $${Number(s.price).toLocaleString()} (${s.strength})\\n`;\n    report += `     └─ ${s.description}\\n`;\n  });\n} else {\n  report += `  Keine erkannt\\n`;\n}\n\nreport += `\\n⭐ STÄRKSTER CLUSTER:\\n`;\nif (analysis.strongest_cluster) {\n  report += `  → $${Number(analysis.strongest_cluster.price).toLocaleString()} `;\n  report += `(${analysis.strongest_cluster.type?.toUpperCase()})\\n`;\n  report += `  Grund: ${analysis.strongest_cluster.reason}\\n`;\n}\n\nreport += `\\n🎯 KEY LEVELS:\\n`;\nanalysis.key_levels?.forEach(level => {\n  report += `  → $${Number(level).toLocaleString()}\\n`;\n});\n\nreport += `\\n📈 MARKT BIAS: ${analysis.market_bias?.toUpperCase()}\\n`;\nreport += `\\n💡 EMPFEHLUNG:\\n${analysis.recommendation}\\n`;\nreport += `\\n${'─'.repeat(50)}`;\n\nreturn [{\n  json: {\n    success: true,\n    coin: data.coin,\n    timestamp: data.timestamp,\n    analysis: analysis,\n    formatted_report: report\n  }\n}];"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "node-sticky-step6",
+      "name": "Sticky Note Step 6",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [1760, 120],
+      "parameters": {
+        "color": 4,
+        "width": 320,
+        "height": 160,
+        "content": "## Schritt 6 – Report\nLesbarer Report wird erstellt.\n\n✅ Long/Short Liquidationen\n✅ Stärkster Cluster\n✅ Key Levels\n✅ Markt Bias\n✅ Empfehlung\n\n💡 Erweiterbar mit Telegram/Email!"
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "node-sticky-extend",
+      "name": "Sticky Note Extend",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [2080, 120],
+      "parameters": {
+        "color": 3,
+        "width": 340,
+        "height": 260,
+        "content": "## 💡 Erweiterungen\n\nNach Format Report kannst du hinzufügen:\n\n**Telegram:**\n→ Telegram Node\n→ Report als Nachricht senden\n\n**Google Sheets:**\n→ Levels in Tabelle speichern\n→ Historie aufbauen\n\n**Email:**\n→ Gmail/SMTP Node\n→ Report per Email\n\n**Schedule:**\n→ Schedule Trigger statt Manual\n→ z.B. alle 4 Stunden automatisch"
+      },
+      "typeVersion": 1
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Variables",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Variables": {
+      "main": [
+        [
+          {
+            "node": "Read Chart Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Chart Image": {
+      "main": [
+        [
+          {
+            "node": "Ollama Vision Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Vision Analysis": {
+      "main": [
+        [
+          {
+            "node": "Parse JSON Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse JSON Response": {
+      "main": [
+        [
+          {
+            "node": "Format Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

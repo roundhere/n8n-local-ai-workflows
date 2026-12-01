@@ -1,0 +1,37 @@
+# ── Python-Umgebung ────────────────────────────────────
+chartvenv/
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# ── Secrets & Zugangsdaten ─────────────────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+auth.json
+credentials*.json
+secrets*
+
+# ── Persönliche Dateien & KI-Verläufe ──────────────────
+.aider*
+!.aider.conf.yml
+.claude/settings.local.json
+*.history
+*_history
+*.bak
+*.bak.*
+*.bak-*
+*.corrupt*
+
+# ── Laufzeit, Logs, OS ─────────────────────────────────
+*.log
+*.db
+*.db-*
+.DS_Store
+Thumbs.db
+
